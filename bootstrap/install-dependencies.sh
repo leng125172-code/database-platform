@@ -41,6 +41,8 @@ bash "$repo_root/bootstrap/install-docker-storage-dependencies.sh"
 
 # Fresh SQL Server directories need its unprivileged UID before the first boot.
 # Do not recursively change the ownership of pre-existing database files.
+# The PostgreSQL entrypoint drops privileges below this parent mount.
+mkdir -p -m 0755 /dataNvme/DockerData/postgres/data
 for name in sqlServer postgres mariaDb mongoDb valkey valkey72; do
   mkdir -p "/dataNvme/DockerData/$name/data" "/data/DockerData/$name/backup"
 done
