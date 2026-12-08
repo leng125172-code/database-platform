@@ -10,6 +10,14 @@ for directory in "$AUTHENTIK_DATA_ROOT/data" "$AUTHENTIK_DATA_ROOT/backup"; do
   fi
 done
 chmod 0750 "$AUTHENTIK_DATA_ROOT/data" "$AUTHENTIK_DATA_ROOT/backup"
+templates_dir="$instance_dir/custom-templates"
+[[ -d "$templates_dir" && ! -L "$templates_dir" ]] || {
+  echo 'Authentik custom templates must be a directory inside the checkout.' >&2
+  exit 1
+}
+# A private checkout can leave the bind source at 0700. Django needs to
+# traverse it as the image user even when there are no custom templates.
+chmod 0755 -- "$templates_dir"
 compose config --quiet
 if [[ ${DATABASE_PLATFORM_OFFLINE:-0} != 1 ]]; then
   compose pull

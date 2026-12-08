@@ -9,6 +9,10 @@ for container in database-platform-authentik-server database-platform-authentik-
   [[ "$health" == "healthy" ]] || { echo "$container health: $health" >&2; exit 1; }
   bindings=$(docker inspect --format '{{json .HostConfig.PortBindings}}' "$container")
   [[ "$bindings" == "{}" || "$bindings" == "null" ]] || { echo "$container publishes a host port: $bindings" >&2; exit 1; }
+  docker exec "$container" test -x /templates || {
+    echo "$container cannot traverse the read-only template mount as the image user." >&2
+    exit 1
+  }
 done
 
 docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' database-platform-authentik-server \
