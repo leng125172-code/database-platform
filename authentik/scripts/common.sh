@@ -22,9 +22,13 @@ load_app_env() {
 
 compose() {
   require_env
+  local files=(-f "$compose_file")
+  if [[ -n ${DATABASE_PLATFORM_AUTHENTIK_BOOTSTRAP_HASH:-} ]]; then
+    files+=(-f "$instance_dir/compose.bootstrap.yml")
+  fi
   if [[ ${DATABASE_PLATFORM_OFFLINE:-0} == 1 && ${1:-} == up ]]; then
     shift
     set -- up --pull never --no-build "$@"
   fi
-  docker compose --env-file "$images_env" --env-file "$app_env" -f "$compose_file" "$@"
+  docker compose --env-file "$images_env" --env-file "$app_env" "${files[@]}" "$@"
 }

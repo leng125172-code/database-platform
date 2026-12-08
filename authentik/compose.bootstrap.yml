@@ -1,0 +1,8 @@
+services:
+  server:
+    environment:
+      AUTHENTIK_WEB__BASE_URL: ${DATABASE_PLATFORM_AUTHENTIK_BOOTSTRAP_ORIGIN:?set the Authentik base URL}
+  worker:
+    environment:
+      AUTHENTIK_WEB__BASE_URL: ${DATABASE_PLATFORM_AUTHENTIK_BOOTSTRAP_ORIGIN:?set the Authentik base URL}
+      AUTHENTIK_BOOTSTRAP_PASSWORD_HASH: ${DATABASE_PLATFORM_AUTHENTIK_BOOTSTRAP_HASH:?set the initial Authentik password hash}
