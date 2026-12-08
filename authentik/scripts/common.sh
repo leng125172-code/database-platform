@@ -22,5 +22,9 @@ load_app_env() {
 
 compose() {
   require_env
+  if [[ ${DATABASE_PLATFORM_OFFLINE:-0} == 1 && ${1:-} == up ]]; then
+    shift
+    set -- up --pull never --no-build "$@"
+  fi
   docker compose --env-file "$images_env" --env-file "$app_env" -f "$compose_file" "$@"
 }
