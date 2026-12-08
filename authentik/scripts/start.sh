@@ -14,5 +14,9 @@ compose config --quiet
 if [[ ${DATABASE_PLATFORM_OFFLINE:-0} != 1 ]]; then
   compose pull
 fi
-compose up -d --wait --wait-timeout 300
+wait_timeout=300
+if [[ -n ${DATABASE_PLATFORM_AUTHENTIK_BOOTSTRAP_HASH:-} ]]; then
+  wait_timeout=480
+fi
+compose up -d --wait --wait-timeout "$wait_timeout"
 "$instance_dir/scripts/check.sh"
