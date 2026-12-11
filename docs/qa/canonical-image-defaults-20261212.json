@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-11T18:59:32.870491+00:00",
+  "scope": "Anonymous upstream manifests and cached linux/amd64 manifest descriptor only; no fresh image layer download or full online deployment assertion",
+  "entries": [
+    {
+      "key": "MSSQL_IMAGE",
+      "canonicalReference": "mcr.microsoft.com/mssql/server:2025-CU9-ubuntu-24.04@sha256:2b5b581621126574f3d1f75e78d3eebe8d05aedb59ad0cfdf9aa42cb0634d726",
+      "indexOrManifestDigest": "sha256:2b5b581621126574f3d1f75e78d3eebe8d05aedb59ad0cfdf9aa42cb0634d726",
+      "amd64ManifestDigest": "sha256:2b5b581621126574f3d1f75e78d3eebe8d05aedb59ad0cfdf9aa42cb0634d726",
+      "configDigest": "sha256:78eb6a93ef20501bd754282cc216188a0acee1cfa6119c33eef0b21599c1f726",
+      "manifestBytesVerified": true,
+      "cachedDescriptorIdentityMatches": true,
+      "cachedPlatform": "linux/amd64"
+    },
+    {
+      "key": "AUTHENTIK_IMAGE",
+      "canonicalReference": "ghcr.io/goauthentik/server:2026.8.3@sha256:ab9b4e8cc4ab3f8d1198d2db6aeea66bafea1963b3f2843589e0d163f97d9849",
+      "indexOrManifestDigest": "sha256:ab9b4e8cc4ab3f8d1198d2db6aeea66bafea1963b3f2843589e0d163f97d9849",
+      "amd64ManifestDigest": "sha256:09782fe56675bc616a0324468f1698e2d9d83c978bc5e426686fb7563517a442",
+      "configDigest": "sha256:d4d6843a3c120bb1b809048ce8429e0e617f68a3991aaa0779d6f5bd802b34d9",
+      "manifestBytesVerified": true,
+      "cachedDescriptorIdentityMatches": true,
+      "cachedPlatform": "linux/amd64"
+    }
+  ]
+}

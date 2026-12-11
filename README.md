@@ -160,3 +160,12 @@ validation is restricted to an explicitly disposable VM with
 `DATABASE_PLATFORM_DISPOSABLE_QA=1` and generates unique probe databases. New
 storage support remains a candidate until the actual deployment, replay and
 reboot matrices have passed; a parsed configuration is not runtime acceptance.
+
+The database component's two clean no-VNIC layout runs have now completed at
+`94ca53e`; see the [native component evidence](docs/qa/PORTABLE_STORAGE_LAYOUT.md)
+for the exact source, hardware, original failures and whole-release exclusions.
+The subsequent example defaults use the official Microsoft and Authentik
+registries with the same immutable digests. [Anonymous upstream manifest
+verification](docs/qa/CANONICAL_IMAGE_DEFAULTS.md) records that limited check;
+existing private image settings are preserved. A new host's complete online
+image transfer and the final WhaleDeck release still need their own acceptance.
