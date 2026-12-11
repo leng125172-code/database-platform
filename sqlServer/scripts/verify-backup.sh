@@ -2,7 +2,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/common.sh"
 load_env
-backup_dir="$HDD_DATA_ROOT/sqlServer/backup"
+backup_dir="$DB_STORAGE_BACKUP_IO_ROOT/sqlServer/backup"
 latest_stamp=$(find "$backup_dir" -maxdepth 1 -type f -name 'db_*.bak' -printf '%f\n' | sed -nE 's/.*_([0-9]{8}_[0-9]{6})\.bak/\1/p' | sort -r | head -n 1)
 [[ -n "$latest_stamp" ]] || { echo 'No complete SQL Server backup generation found.' >&2; exit 1; }
 mapfile -t backups < <(find "$backup_dir" -maxdepth 1 -type f -name "db_*_${latest_stamp}.bak" -printf '%f\n' | sort)

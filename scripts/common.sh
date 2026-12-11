@@ -6,6 +6,8 @@ repo_root=$(cd "$instance_dir/.." && pwd)
 env_file="$repo_root/.env"
 images_env="$repo_root/.images.env"
 compose_file="$instance_dir/compose.yml"
+source "$repo_root/scripts/storage.sh"
+storage_guard "$(basename "$instance_dir")" "$(basename "${BASH_SOURCE[1]}" .sh)" "$@"
 
 require_env() {
   [[ -r "$images_env" ]] || { echo "Missing $images_env" >&2; exit 1; }
@@ -14,11 +16,17 @@ require_env() {
 
 compose() {
   require_env
+  read_storage_settings
   if [[ ${DATABASE_PLATFORM_OFFLINE:-0} == 1 && ${1:-} == up ]]; then
     shift
     set -- up --pull never --no-build "$@"
   fi
-  docker compose --env-file "$images_env" --env-file "$env_file" -f "$compose_file" "$@"
+  local project
+  case "$(basename "$instance_dir")" in
+    sqlServer) project=sqlserver;; mariaDb) project=mariadb;; mongoDb) project=mongodb;;
+    postgres|valkey) project=$(basename "$instance_dir");; valkey72) project=valkey-7-2;; *) return 2;;
+  esac
+  NVME_DATA_ROOT="$NVME_DATA_ROOT" HDD_DATA_ROOT="$HDD_DATA_ROOT" docker compose --project-name "database-platform-$project" --env-file "$images_env" --env-file "$env_file" -f "$compose_file" "$@"
 }
 
 load_env() {
@@ -29,6 +37,7 @@ load_env() {
   # shellcheck disable=SC1090
   . "$env_file"
   set +a
+  read_storage_settings
 }
 
 prune_old_backups() {

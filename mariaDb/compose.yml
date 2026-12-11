@@ -15,8 +15,16 @@ services:
       MARIADB_AUTO_UPGRADE: "0"
       TZ: ${TZ}
     volumes:
-      - ${NVME_DATA_ROOT}/mariaDb/data:/var/lib/mysql
-      - ${HDD_DATA_ROOT}/mariaDb/backup:/backup
+      - type: bind
+        source: ${NVME_DATA_ROOT}/mariaDb/data
+        target: /var/lib/mysql
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HDD_DATA_ROOT}/mariaDb/backup
+        target: /backup
+        bind:
+          create_host_path: false
       - type: bind
         source: ./config/50-server.cnf
         target: /etc/mysql/mariadb.conf.d/50-server.cnf

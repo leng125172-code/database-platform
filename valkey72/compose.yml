@@ -18,8 +18,16 @@ services:
       - -ec
       - exec valkey-server --bind 0.0.0.0 --protected-mode yes --requirepass "$$VALKEY_PASSWORD" --appendonly yes --appendfsync everysec --aof-use-rdb-preamble yes --auto-aof-rewrite-percentage 100 --auto-aof-rewrite-min-size 64mb --save 900 1 --save 300 10 --maxmemory "${VALKEY72_MAXMEMORY}" --maxmemory-policy noeviction
     volumes:
-      - ${NVME_DATA_ROOT}/valkey72/data:/data
-      - ${HDD_DATA_ROOT}/valkey72/backup:/backup
+      - type: bind
+        source: ${NVME_DATA_ROOT}/valkey72/data
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HDD_DATA_ROOT}/valkey72/backup
+        target: /backup
+        bind:
+          create_host_path: false
     cpus: ${VALKEY72_CPU_LIMIT}
     mem_limit: ${VALKEY72_MEMORY_LIMIT}
     sysctls:

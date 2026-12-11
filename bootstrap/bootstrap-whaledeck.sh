@@ -9,6 +9,8 @@ set -a
 # shellcheck disable=SC1090
 source "$env_file"
 set +a
+source "$repo_root/scripts/storage.sh"
+read_storage_settings
 
 : "${WHALEDECK_POSTGRES_PASSWORD:?WHALEDECK_POSTGRES_PASSWORD is required}"
 : "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"

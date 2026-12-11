@@ -23,7 +23,11 @@ x-authentik-service: &authentik-service
   security_opt:
     - no-new-privileges:true
   volumes:
-    - ${AUTHENTIK_DATA_ROOT}/data:/data
+    - type: bind
+      source: ${AUTHENTIK_DATA_ROOT}/data
+      target: /data
+      bind:
+        create_host_path: false
     - ./custom-templates:/templates:ro
   logging:
     driver: local

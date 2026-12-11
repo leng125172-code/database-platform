@@ -21,9 +21,21 @@ services:
       - --wiredTigerCacheSizeGB
       - "8"
     volumes:
-      - ${NVME_DATA_ROOT}/mongoDb/data:/data/db
-      - ${NVME_DATA_ROOT}/mongoDb/logs:/data/configdb
-      - ${HDD_DATA_ROOT}/mongoDb/backup:/backup
+      - type: bind
+        source: ${NVME_DATA_ROOT}/mongoDb/data
+        target: /data/db
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${NVME_DATA_ROOT}/mongoDb/logs
+        target: /data/configdb
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HDD_DATA_ROOT}/mongoDb/backup
+        target: /backup
+        bind:
+          create_host_path: false
     cpus: ${MONGODB_CPU_LIMIT}
     mem_limit: ${MONGODB_MEMORY_LIMIT}
     shm_size: 1gb

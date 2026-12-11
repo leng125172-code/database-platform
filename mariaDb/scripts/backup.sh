@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/common.sh"
 load_env
 stamp=$(date +%Y%m%d_%H%M%S)
-backup_dir="$HDD_DATA_ROOT/mariaDb/backup"
+backup_dir="$DB_STORAGE_BACKUP_IO_ROOT/mariaDb/backup"
 backup_file="$backup_dir/mariadb_all_${stamp}.sql.gz"
 temporary="$backup_file.partial"
 mkdir -p "$backup_dir"

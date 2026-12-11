@@ -12,13 +12,16 @@ env_file="$repo_root/.env"
 images_env="$repo_root/.images.env"
 [[ -r "$images_env" ]] || { echo "Missing $images_env" >&2; exit 1; }
 [[ -r "$env_file" ]] || { echo "Missing $env_file" >&2; exit 1; }
+source "$repo_root/scripts/storage.sh"
+storage_guard "$engine" metadata "$@"
 set -a
 # shellcheck disable=SC1090
 . "$images_env"
 # shellcheck disable=SC1090
 . "$env_file"
 set +a
-backup_dir="$HDD_DATA_ROOT/$engine/backup"
+read_storage_settings
+backup_dir="$DB_STORAGE_BACKUP_IO_ROOT/$engine/backup"
 latest_generation=$(
   find "$backup_dir" -maxdepth 1 -type f ! -name '*.partial*' -printf '%f\n' |
     sed -nE 's/.*_([0-9]{8}_[0-9]{6})\..*/\1/p' |

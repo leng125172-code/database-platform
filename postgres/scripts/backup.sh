@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/common.sh"
 load_env
 stamp=$(date +%Y%m%d_%H%M%S)
-backup_dir="$HDD_DATA_ROOT/postgres/backup"
+backup_dir="$DB_STORAGE_BACKUP_IO_ROOT/postgres/backup"
 mkdir -p "$backup_dir"
 globals_file="$backup_dir/globals_${stamp}.sql"
 globals_temporary="$globals_file.partial"

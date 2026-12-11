@@ -2,6 +2,8 @@
 set -Eeuo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+source "$repo_root/scripts/storage.sh"
+require_legacy_storage
 new_directories=(authentik valkey72 valkey mongoDb mariaDb sqlServer postgres)
 legacy_data=(dcfsPostgres dcfsMariaDb dcfsMongoDb dcfsSqlServer dcfsValkey dcfsValkey_7.2)
 

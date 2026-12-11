@@ -2,6 +2,8 @@
 set -Eeuo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+source "$repo_root/scripts/storage.sh"
+require_legacy_storage
 state_dir="$repo_root/.migration-state"
 stamp=$(date +%Y%m%d_%H%M%S)
 backup_root="/data/DockerData/migration-dcfs-$stamp"

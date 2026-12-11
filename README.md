@@ -76,3 +76,87 @@ If validation fails, run `./scripts/rollback-to-dcfs.sh`. Only after Whale Deck 
 Database ports are not published to the workstation. Every database network is marked `internal`, and only application containers explicitly attached to the matching network can connect. Do not add host port mappings for convenience.
 
 Authentik follows the same boundary: no host port is published. Its dedicated application network is also internal, ready for a future unified Dashboard/reverse proxy.
+
+## Candidate configurable storage layout
+
+The portable-storage branch adds one root-owned registration at
+`/etc/database-platform/storage-layout.json`. It records the canonical checkout,
+the runtime and persistent/backup namespaces, filesystem UUIDs and mount points,
+the namespace and fixed database directory inodes, and a one-way identity
+initialization marker. Environment variables cannot select an
+alternative registration. `.env` keeps the compatible `NVME_DATA_ROOT` and
+`HDD_DATA_ROOT` keys; their values must match the registration. The HDD-named
+namespace also contains Authentik's persistent files, as in the legacy layout.
+
+For a fresh instance, choose canonical, disjoint absolute directories. Install
+on an already mounted ext4 or XFS filesystem; this installer does not partition,
+format or mount disks. The following example explicitly selects local retention
+on a normal single-filesystem host:
+
+```bash
+sudo bash bootstrap/install-dependencies.sh \
+  --runtime-root /srv/database-platform-data/runtime \
+  --backup-root /srv/database-platform-data/persistent \
+  --storage-mode local-retention
+```
+
+The default `separate-filesystems` mode keeps the old layout's requirement for
+distinct filesystem UUIDs. Non-root mounts must have persistent fstab/systemd
+mount units. Separate filesystems are not evidence of independent physical
+backup devices. `local-retention` describes local history and recovery, without
+claiming protection against a disk failure. The full WhaleDeck storage policy,
+release and physical-device acceptance still require their own integration.
+
+A pre-existing private environment without a registration requires an explicit
+administrator initialization with `--initialize-existing`; ordinary reruns do
+not silently adopt a missing registration. Existing registrations refuse changes
+to paths, mode, repository or device identity. Relocation and device replacement
+are separate migration operations. Planning and standalone environment generation
+also reject an existing conflicting Authentik namespace before filesystem
+discovery, configuration publication, credential creation or service startup. Do not remove a registration to change it.
+
+Generate the private cluster environment before directory preparation; the CLI
+refuses preparation without it. Directory preparation pins the namespace inodes
+before services can use them.
+Rerunning installation preserves existing credentials and data; missing or
+replaced registered namespaces are refused instead of recreated as empty data.
+Prepared registrations also pin the 31 fixed stack/backup directories. A missing
+or replaced data directory refuses replay instead of becoming an empty database.
+After preparation, losing the private cluster environment never authorizes new
+credentials. Once Authentik is initialized, a missing private identity file also
+refuses setup; existing identity data blocks regeneration before that marker is
+committed. Restore the private files rather than generating replacements.
+Credential generation holds an inherited checkout-directory lock across the
+existence checks and file creation, so concurrent first-run generators cannot
+overwrite each other's credentials. A partial environment pair is preserved and
+refused on rerun.
+Only newly created ancestors receive traversal permissions. SQL Server's fixed
+data/log/backup directories retain the established UID 10001/GID 0 policy;
+pre-existing data files are never recursively chowned.
+
+Compose binds use `create_host_path: false`. Docker's root-owned startup helper
+checks the registration before the daemon starts; the checkout is not executed
+as a boot precondition. Backup and restore host I/O uses validated inherited
+directory descriptors, while Docker bind sources remain registered logical paths
+with automatic directory creation disabled. The Valkey restore helper verifies
+both bound directory identities and the anchored archive digest before writing;
+procfs descriptor paths are never passed to runc as bind sources. The restored
+RDB is loaded in a bounded socket-only helper and converted into a verified AOF
+before the production AOF-enabled service starts. A healthy container alone is
+not proof that the snapshot data was restored. The converter retains native RDB
+base files, checks the bounded generated manifest, validates the base with
+`valkey-check-rdb` and incremental files with `valkey-check-aof`. This handles
+the pinned Valkey 9 checker's Redis-only RDB-header dispatch while preserving
+native snapshot types. The conversion follows the [Valkey persistence
+procedure](https://valkey.io/topics/persistence/#how-i-can-switch-to-aof-if-im-currently-using-dumprdb-snapshots).
+Stack stop scripts use fixed local container names and Compose project labels,
+so they remain usable when storage or private files fail. Stop keeps the stopped
+container; `start.sh` starts it again through Compose. Legacy DCFS migration tools
+remain limited to the original registered storage layout.
+
+`python3 -B -W error::ResourceWarning -m unittest discover -s tests -p test_storage_layout.py` exercises private fixture boundaries; the root-specific
+cases require an isolated Linux root environment. The destructive backup/restore
+validation is restricted to an explicitly disposable VM with
+`DATABASE_PLATFORM_DISPOSABLE_QA=1` and generates unique probe databases. New
+storage support remains a candidate until the actual deployment, replay and
+reboot matrices have passed; a parsed configuration is not runtime acceptance.

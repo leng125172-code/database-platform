@@ -3,7 +3,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/common.sh"
 load_env
 stamp=$(date +%Y%m%d_%H%M%S)
-backup_dir="$HDD_DATA_ROOT/sqlServer/backup"
+backup_dir="$DB_STORAGE_BACKUP_IO_ROOT/sqlServer/backup"
 mkdir -p "$backup_dir"
 trap 'rm -f -- "$backup_dir"/*_"$stamp".bak.partial' EXIT
 

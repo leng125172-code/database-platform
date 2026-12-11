@@ -2,6 +2,8 @@
 set -Eeuo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+source "$repo_root/scripts/storage.sh"
+require_legacy_storage
 [[ "${1:-}" == --confirm ]] || {
   echo 'Usage: finalize-dcfs-migration.sh --confirm' >&2
   echo 'This removes stopped legacy container objects and unused legacy networks, never bind-mounted data.' >&2

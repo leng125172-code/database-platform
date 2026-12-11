@@ -6,10 +6,15 @@ repo_root=$(cd "$instance_dir/.." && pwd)
 app_env="$instance_dir/.env"
 cluster_env="$repo_root/.env"
 images_env="$repo_root/.images.env"
+source "$repo_root/scripts/storage.sh"
 
 [[ -r "$cluster_env" ]] || { echo "Missing $cluster_env" >&2; exit 1; }
 [[ -r "$images_env" ]] || { echo "Missing $images_env" >&2; exit 1; }
 [[ -r "$instance_dir/.env.example" ]] || { echo "Missing Authentik environment template" >&2; exit 1; }
+
+# Storage conflict checks precede any credential creation or database writes.
+python3 -B -I "$repo_root/bootstrap/storage-layout.py" check
+approved_authentik_root=$(python3 -B -I "$repo_root/bootstrap/storage-layout.py" authentik-root)
 
 umask 077
 if [[ ! -e "$app_env" ]]; then
@@ -17,6 +22,7 @@ if [[ ! -e "$app_env" ]]; then
   secret_key=$(openssl rand -hex 48)
   database_password=$(openssl rand -hex 32)
   sed -i \
+    -e "s|^AUTHENTIK_DATA_ROOT=.*$|AUTHENTIK_DATA_ROOT=$approved_authentik_root|" \
     -e "s|<generate-a-long-random-secret>|$secret_key|" \
     -e "s|<generate-a-strong-password>|$database_password|" \
     "$app_env"

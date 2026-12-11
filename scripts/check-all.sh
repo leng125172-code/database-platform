@@ -8,8 +8,10 @@ if ! "$repo_root/scripts/check-env-layout.sh"; then
   failed=1
 fi
 echo '== storage =='
-df -h /dataNvme /data
-for path in /dataNvme /data; do
+source "$repo_root/scripts/storage.sh"
+read_storage_settings
+df -h "$NVME_DATA_ROOT" "$HDD_DATA_ROOT"
+for path in "$NVME_DATA_ROOT" "$HDD_DATA_ROOT"; do
   used=$(df -P "$path" | awk 'NR==2 {gsub(/%/, "", $5); print $5}')
   if (( used >= 85 )); then
     echo "CRITICAL: $path is ${used}% full" >&2

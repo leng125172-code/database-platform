@@ -42,8 +42,16 @@ services:
       - -c
       - log_min_duration_statement=-1
     volumes:
-      - ${NVME_DATA_ROOT}/postgres/data:/var/lib/postgresql
-      - ${HDD_DATA_ROOT}/postgres/backup:/backup
+      - type: bind
+        source: ${NVME_DATA_ROOT}/postgres/data
+        target: /var/lib/postgresql
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HDD_DATA_ROOT}/postgres/backup
+        target: /backup
+        bind:
+          create_host_path: false
     cpus: ${POSTGRES_CPU_LIMIT}
     mem_limit: ${POSTGRES_MEMORY_LIMIT}
     shm_size: 2gb

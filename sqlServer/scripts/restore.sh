@@ -5,7 +5,10 @@ load_env
 [[ $# -eq 3 && "$3" == --confirm ]] || { echo "Usage: $0 <backup.bak> <original-database-name> --confirm" >&2; exit 2; }
 backup=$(realpath "$1")
 backup_root=$(realpath "$HDD_DATA_ROOT/sqlServer/backup")
-[[ "$backup" == "$backup_root"/* && -f "$backup" ]] || { echo "Backup must be a file under $backup_root" >&2; exit 2; }
+logical_backup=$backup_root
+backup_root="$DB_STORAGE_BACKUP_IO_ROOT/sqlServer/backup"
+[[ "$backup" == "$logical_backup"/* && -f "$backup" ]] || { echo "Backup must be a file under $backup_root" >&2; exit 2; }
+backup="$backup_root/${backup#"$logical_backup/"}"
 database=$2
 [[ "$database" =~ ^[A-Za-z0-9_]+$ ]] || { echo "Unsafe database name" >&2; exit 2; }
 container_backup="/var/opt/mssql/backup/$(basename "$backup")"

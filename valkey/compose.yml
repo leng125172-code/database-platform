@@ -18,8 +18,16 @@ services:
       - -ec
       - if ! grep -q '^user default ' /data/users.acl 2>/dev/null; then printf 'user default on >%s ~* &* +@all\n' "$$VALKEY_PASSWORD" > /data/users.acl; fi; chmod 0600 /data/users.acl; exec valkey-server --bind 0.0.0.0 --protected-mode yes --aclfile /data/users.acl --appendonly yes --appendfsync everysec --aof-use-rdb-preamble yes --auto-aof-rewrite-percentage 100 --auto-aof-rewrite-min-size 64mb --save 900 1 --save 300 10 --maxmemory "${VALKEY_MAXMEMORY}" --maxmemory-policy noeviction
     volumes:
-      - ${NVME_DATA_ROOT}/valkey/data:/data
-      - ${HDD_DATA_ROOT}/valkey/backup:/backup
+      - type: bind
+        source: ${NVME_DATA_ROOT}/valkey/data
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HDD_DATA_ROOT}/valkey/backup
+        target: /backup
+        bind:
+          create_host_path: false
     cpus: ${VALKEY_CPU_LIMIT}
     mem_limit: ${VALKEY_MEMORY_LIMIT}
     sysctls:

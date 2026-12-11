@@ -17,9 +17,21 @@ services:
       MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB}
       TZ: ${TZ}
     volumes:
-      - ${NVME_DATA_ROOT}/sqlServer/data:/var/opt/mssql/data
-      - ${NVME_DATA_ROOT}/sqlServer/logs:/var/opt/mssql/log
-      - ${HDD_DATA_ROOT}/sqlServer/backup:/var/opt/mssql/backup
+      - type: bind
+        source: ${NVME_DATA_ROOT}/sqlServer/data
+        target: /var/opt/mssql/data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${NVME_DATA_ROOT}/sqlServer/logs
+        target: /var/opt/mssql/log
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${HDD_DATA_ROOT}/sqlServer/backup
+        target: /var/opt/mssql/backup
+        bind:
+          create_host_path: false
     cpus: ${MSSQL_CPU_LIMIT}
     mem_limit: ${MSSQL_MEMORY_LIMIT}
     shm_size: 1gb
