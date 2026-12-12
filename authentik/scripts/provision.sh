@@ -6,6 +6,8 @@ repo_root=$(cd "$instance_dir/.." && pwd)
 app_env="$instance_dir/.env"
 cluster_env="$repo_root/.env"
 images_env="$repo_root/.images.env"
+# Refuse a conflicting profile before storage, credentials or database writes.
+python3 -B -I "$repo_root/bootstrap/resource-profile.py" check >/dev/null
 source "$repo_root/scripts/storage.sh"
 
 [[ -r "$cluster_env" ]] || { echo "Missing $cluster_env" >&2; exit 1; }
@@ -18,7 +20,8 @@ approved_authentik_root=$(python3 -B -I "$repo_root/bootstrap/storage-layout.py"
 
 umask 077
 if [[ ! -e "$app_env" ]]; then
-  cp "$instance_dir/.env.example" "$app_env"
+  profile_template=$(python3 -B -I "$repo_root/bootstrap/resource-profile.py" template --kind authentik)
+  printf '%s\n' "$profile_template" > "$app_env"
   secret_key=$(openssl rand -hex 48)
   database_password=$(openssl rand -hex 32)
   sed -i \

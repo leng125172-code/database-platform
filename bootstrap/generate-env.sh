@@ -9,7 +9,6 @@ if [[ ${DB_ENV_GENERATION_HOLDER:-} != "$$" ]] || ! python3 -B -I "$repo_root/bo
 fi
 readonly DB_ENV_GENERATION_HOLDER DB_ENV_GENERATION_FD
 env_file="$repo_root/.env"
-example_file="$repo_root/.env.example"
 images_env="$repo_root/.images.env"
 images_example="$repo_root/.images.env.example"
 
@@ -23,8 +22,13 @@ if [[ -e "$images_env" || -L "$images_env" ]]; then
 fi
 
 runtime_root= backup_root= storage_mode=
+resource_profile_arguments=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --resource-profile)
+      [[ $# -ge 2 && -n $2 ]] || { echo 'Missing resource profile value.' >&2; exit 2; }
+      resource_profile_arguments=(--profile "$2")
+      shift 2 ;;
     --runtime-root|--backup-root|--storage-mode)
       [[ $# -ge 2 && -n $2 ]] || { echo 'Missing storage option value.' >&2; exit 2; }
       case "$1" in --runtime-root) runtime_root=$2;; --backup-root) backup_root=$2;; --storage-mode) storage_mode=$2;; esac
@@ -42,10 +46,13 @@ while IFS=$'\t' read -r key value; do
 done <<< "$entries"
 [[ -n $runtime_root && -n $backup_root ]]
 
+# Select and check public templates before creating credentials. Existing private
+# settings and mismatched identity profiles are never rewritten.
+resource_template=$(python3 -B -I "$repo_root/bootstrap/resource-profile.py" template "${resource_profile_arguments[@]}")
 # Reject a conflicting identity namespace before creating any credentials.
 python3 -B -I "$repo_root/bootstrap/storage-layout.py" authentik-root "${storage_options[@]}" >/dev/null
 umask 077
-cp "$example_file" "$env_file"
+printf '%s\n' "$resource_template" > "$env_file"
 cp "$images_example" "$images_env"
 
 sql_password="Aa9!$(openssl rand -hex 24)"

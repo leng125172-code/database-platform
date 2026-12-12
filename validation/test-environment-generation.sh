@@ -4,13 +4,13 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 temporary=$(mktemp -d)
 cleanup() {
   # Remove only the known files created by this test, without recursive deletion.
-  rm -f "$temporary/.env" "$temporary/.images.env" "$temporary/.env.example" "$temporary/.images.env.example" "$temporary/bootstrap/generate-env.sh" "$temporary/bootstrap/storage-layout.py"
+  rm -f "$temporary/.env" "$temporary/.images.env" "$temporary/.env.example" "$temporary/.images.env.example" "$temporary/bootstrap/generate-env.sh" "$temporary/bootstrap/storage-layout.py" "$temporary/bootstrap/resource-profile.py" "$temporary/bootstrap/resource-tuning.py"
   rmdir "$temporary/bootstrap" "$temporary"
 }
 trap cleanup EXIT
 mkdir "$temporary/bootstrap"
 cp "$root/.env.example" "$root/.images.env.example" "$temporary/"
-cp "$root/bootstrap/generate-env.sh" "$root/bootstrap/storage-layout.py" "$temporary/bootstrap/"
+cp "$root/bootstrap/generate-env.sh" "$root/bootstrap/storage-layout.py" "$root/bootstrap/resource-profile.py" "$root/bootstrap/resource-tuning.py" "$temporary/bootstrap/"
 # The fixture must not read or select a host storage registration.
 sed -i "s|/etc/database-platform/storage-layout.json|$temporary/storage-layout.json|" "$temporary/bootstrap/storage-layout.py"
 # Keep logical test namespaces unique; do not inspect the host's real Authentik data.

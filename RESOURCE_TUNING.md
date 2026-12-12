@@ -99,3 +99,41 @@ the candidate, raising timeouts or rewriting those failures. This is acceptance
 of the engine/cache component only: SQL Server/Valkey whole-stack workload,
 complete WhaleDeck installation, resource-profile integration, minimum RAM,
 other platforms and physical-workstation acceptance remain separate gates.
+
+
+## Fresh-install profile candidate
+
+`bootstrap/install-dependencies.sh --resource-profile compact` selects a smaller
+candidate template for a fresh instance. The equivalent non-interactive selector
+is `DATABASE_PLATFORM_INSTALL_RESOURCE_PROFILE=compact`. Direct credential
+creation also accepts `bootstrap/generate-env.sh --resource-profile compact`.
+Omitting the selector retains the legacy template for a new instance, or the
+recorded profile for an existing instance. A missing marker in an old private
+file means `legacy`; existing private files are never converted to compact by
+replaying an installer. A conflicting explicit selector or identity profile is
+rejected before storage registration, credential generation or service changes.
+
+| Component | Compact CPU ceiling | Compact memory ceiling | Internal setting |
+| --- | --- | --- | --- |
+| SQL Server | 2 | 3 GiB | 2048 MiB server cap |
+| PostgreSQL | 2 | 1536 MiB | shared 256 MiB, maintenance 64 MiB, planner hint 1 GiB, 100 connections |
+| MariaDB | 2 | 1 GiB | explicit buffer pool 256 MiB, option file unchanged |
+| MongoDB | 2 | 1 GiB | WiredTiger 0.25 GiB |
+| Valkey | 2 | 512 MiB | maxmemory 128 MiB |
+| Valkey 7.2 | 2 | 384 MiB | maxmemory 96 MiB |
+| Authentik server / worker, each | 2 | 1536 MiB | original authentication settings retained |
+
+The fresh private root and identity files record
+`DATABASE_PLATFORM_RESOURCE_PROFILE=compact`. Profile selection renders only
+public placeholders before credentials exist. It does not print private files,
+modify the MariaDB option file or force PostgreSQL `work_mem`. Conflicting
+exported compact values are refused at the dependency installer preflight.
+Private resource values remain configurable after installation: the marker is
+provenance, not enforcement of the original numeric template on later starts.
+
+This table is a configuration candidate. It establishes neither a supported
+host RAM minimum nor complete WhaleDeck support. Whole-release preflight,
+WhaleDeck gateway/API/Worker limits, first installation, replay, reboot, actual
+application business and the original physical workstation require their own
+exact-version acceptance. The earlier three-engine acceptance tested e6bc3b0;
+it does not automatically accept this later profile entrypoint change.

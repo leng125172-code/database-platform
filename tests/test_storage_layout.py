@@ -106,7 +106,7 @@ class StorageLayoutTests(unittest.TestCase):
             discover.assert_not_called(); mounts.assert_not_called()
         self.config.unlink()
         (self.repo / 'bootstrap').mkdir()
-        for name in ['generate-env.sh', 'storage-layout.py']:
+        for name in ['generate-env.sh', 'storage-layout.py', 'resource-profile.py', 'resource-tuning.py']:
             text = (ROOT / 'bootstrap' / name).read_text().replace('/etc/database-platform/storage-layout.json', str(self.config))
             (self.repo / 'bootstrap' / name).write_text(text)
         for name in ['.env.example', '.images.env.example']: shutil.copy2(ROOT / name, self.repo / name)
@@ -270,7 +270,7 @@ class StorageLayoutTests(unittest.TestCase):
         with self.assertRaisesRegex(M.Rejected, 'ENVIRONMENT_MISSING'):
             M.selection(self.repo, configuration=self.config)
         (self.repo / 'bootstrap').mkdir()
-        for name in ['generate-env.sh', 'storage-layout.py']:
+        for name in ['generate-env.sh', 'storage-layout.py', 'resource-profile.py', 'resource-tuning.py']:
             text = (ROOT / 'bootstrap' / name).read_text().replace('/etc/database-platform/storage-layout.json', str(self.config))
             text = text.replace('CONFIG_OWNER = 0', 'CONFIG_OWNER = ' + str(os.geteuid()))
             (self.repo / 'bootstrap' / name).write_text(text)
@@ -311,7 +311,7 @@ class StorageLayoutTests(unittest.TestCase):
 
     def test_two_real_concurrent_generators_publish_only_one_credential_pair(self):
         (self.repo / 'bootstrap').mkdir()
-        for name in ['generate-env.sh', 'storage-layout.py']:
+        for name in ['generate-env.sh', 'storage-layout.py', 'resource-profile.py', 'resource-tuning.py']:
             text = (ROOT / 'bootstrap' / name).read_text().replace('/etc/database-platform/storage-layout.json', str(self.config))
             (self.repo / 'bootstrap' / name).write_text(text)
         for name in ['.env.example', '.images.env.example']: shutil.copy2(ROOT / name, self.repo / name)
@@ -335,7 +335,7 @@ class StorageLayoutTests(unittest.TestCase):
 
     def test_generation_from_custom_paths_changes_only_roots_and_preserves_existing_secret_file(self):
         (self.repo / 'bootstrap').mkdir()
-        for name in ['generate-env.sh', 'storage-layout.py']:
+        for name in ['generate-env.sh', 'storage-layout.py', 'resource-profile.py', 'resource-tuning.py']:
             text = (ROOT / 'bootstrap' / name).read_text().replace('/etc/database-platform/storage-layout.json', str(self.config))
             (self.repo / 'bootstrap' / name).write_text(text)
         for name in ['.env.example', '.images.env.example']: shutil.copy2(ROOT / name, self.repo / name)

@@ -167,9 +167,11 @@ class FullInstallerOrderingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder); private = fixture(root, private=True)
             private.write_text(private.read_text().replace('MSSQL_MEMORY_LIMIT=28g', 'MSSQL_MEMORY_LIMIT=1g'))
+            images = root / '.images.env'
+            images.write_bytes((ROOT / '.images.env.example').read_bytes()); images.chmod(0o644)
             before = private.read_bytes(), private.stat().st_ino, private.stat().st_mtime_ns
             (root / 'bootstrap').mkdir(); (root / 'scripts').mkdir(); (root / 'bin').mkdir()
-            for name in ['install-dependencies.sh', 'resource-tuning.py', 'storage-layout.py']:
+            for name in ['install-dependencies.sh', 'resource-tuning.py', 'resource-profile.py', 'storage-layout.py']:
                 shutil.copy2(ROOT / 'bootstrap' / name, root / 'bootstrap' / name)
             # A misordered or missing check reaches only this owned sentinel,
             # never the host registration or real environment generator.
@@ -183,7 +185,7 @@ class FullInstallerOrderingTests(unittest.TestCase):
             self.assertEqual('DB_RESOURCE_SQL_MEMORY_EXCEEDS_CONTAINER', result.stderr.strip())
             self.assertNotIn('DO_NOT_OUTPUT_THIS_TOKEN', result.stdout + result.stderr)
             self.assertFalse((root / 'mutation-reached').exists())
-            self.assertFalse((root / '.images.env').exists())
+            self.assertEqual((ROOT / '.images.env.example').read_bytes(), images.read_bytes())
             self.assertEqual(before, (private.read_bytes(), private.stat().st_ino, private.stat().st_mtime_ns))
 
 

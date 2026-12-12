@@ -6,9 +6,24 @@ repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 [[ $EUID -eq 0 ]] || { echo 'Run with sudo.' >&2; exit 1; }
 for tool in docker jq openssl python3; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 1; }; done
 docker compose version >/dev/null
+# Strip profile selection before passing the original storage-only arguments.
+profile_arguments=()
+storage_arguments=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --resource-profile)
+      [[ $# -ge 2 && -n $2 ]] || { echo 'Missing resource profile value.' >&2; exit 2; }
+      profile_arguments=(--profile "$2"); shift 2 ;;
+    *) storage_arguments+=("$1"); shift ;;
+  esac
+done
+set -- "${storage_arguments[@]}"
+profile_report=$(python3 -B -I "$repo_root/bootstrap/resource-profile.py" check "${profile_arguments[@]}")
+DATABASE_PLATFORM_INSTALL_RESOURCE_PROFILE=$(jq -er '.profile' <<< "$profile_report")
+export DATABASE_PLATFORM_INSTALL_RESOURCE_PROFILE
 # Validate engine caches against their actual limits before creating credentials,
 # registering storage, installing helpers or changing any service.
-python3 -B -I "$repo_root/bootstrap/resource-tuning.py" check >/dev/null
+python3 -B -I "$repo_root/bootstrap/resource-profile.py" cache-check >/dev/null
 # Plan and attest before credential, directory or service changes.
 if [[ -L $repo_root/.env || -L $repo_root/.images.env ||
       ( -e $repo_root/.env && ! -e $repo_root/.images.env ) ||
