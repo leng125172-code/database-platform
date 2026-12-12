@@ -98,6 +98,9 @@ def read_file(file, owners, *, public=False, limit=65536):
 
 def environment(repository, filename='.env', keys=('NVME_DATA_ROOT', 'HDD_DATA_ROOT')):
     repository = Path(repository)
+    # Read-only installation planning may precede creation of the checkout.
+    # A registered repository is still required to exist by profile/selection.
+    if not os.path.lexists(repository): return None
     raw = read_file(repository / filename, {0, repository.stat().st_uid})
     if raw is None: return None
     found = {}
@@ -142,10 +145,11 @@ def profile(configuration=CONFIGURATION):
     return value
 
 
-def selection(repository=REPOSITORY, runtime=None, backup=None, mode=None, *, configuration=CONFIGURATION):
+def selection(repository=REPOSITORY, runtime=None, backup=None, mode=None, *, configuration=CONFIGURATION,
+              allow_missing_repository=False):
     repository = Path(repository)
-    require(str(repository.resolve(strict=True)) == str(repository), 'DB_STORAGE_ALIAS')
     pinned = profile(configuration)
+    require(str(repository.resolve(strict=not allow_missing_repository or pinned is not None)) == str(repository), 'DB_STORAGE_ALIAS')
     if pinned is not None: require(pinned['repository'] == str(repository), 'DB_STORAGE_REPOSITORY_CHANGED')
     env = environment(repository)
     require(env is not None or pinned is None or not is_ready(pinned), 'DB_STORAGE_ENVIRONMENT_MISSING')
@@ -324,7 +328,8 @@ def authentik_root(repository, value, *, initialized=False):
 
 
 def plan(repository=REPOSITORY, runtime=None, backup=None, mode=None, *, configuration=CONFIGURATION, initialize_existing=False):
-    selected, pinned = selection(repository, runtime, backup, mode, configuration=configuration)
+    selected, pinned = selection(repository, runtime, backup, mode, configuration=configuration,
+                                 allow_missing_repository=True)
     authentik_root(repository, selected, initialized=bool(pinned and pinned['authentikInitialized']))
     if pinned is not None: attest(pinned); return pinned
     require(initialize_existing or environment(repository) is None, 'DB_STORAGE_INITIALIZATION_REQUIRED')

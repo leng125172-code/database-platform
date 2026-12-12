@@ -39,6 +39,21 @@ class StorageLayoutTests(unittest.TestCase):
         self.assertEqual(dict(NVME_DATA_ROOT='/srv/db/runtime', HDD_DATA_ROOT='/srv/db/archive'), M.environment(self.repo))
         self.assertEqual(before, (p.read_bytes(), p.stat().st_ino, p.stat().st_mtime_ns))
 
+    def test_readonly_plan_accepts_a_future_checkout_but_never_a_lost_registered_repository(self):
+        self.repo.rmdir()
+        with patch.object(M, 'observe', return_value=FACT), patch.object(M, 'persistent_mount'):
+            self.assertEqual(self.value, M.plan(self.repo, '/srv/db/runtime', '/srv/db/archive',
+                                               'local-retention', configuration=self.config))
+        self.assertFalse(self.repo.exists()); self.assertFalse(self.config.exists())
+        with self.assertRaises(FileNotFoundError): M.selection(self.repo, configuration=self.config)
+        self.write_profile(); before = self.config.read_bytes()
+        with self.assertRaises(FileNotFoundError): M.plan(self.repo, configuration=self.config)
+        self.assertEqual(before, self.config.read_bytes())
+        self.config.unlink()
+        alias = self.root / 'alias'; alias.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(M.Rejected, 'ALIAS'):
+            M.plan(alias / 'future', '/srv/db/runtime', '/srv/db/archive', 'local-retention', configuration=self.config)
+
     def test_environment_duplicates_shell_paths_links_size_and_permissions_reject(self):
         p = self.env()
         for content in ['NVME_DATA_ROOT=/srv/db/a\nNVME_DATA_ROOT=/srv/db/b\nHDD_DATA_ROOT=/srv/db/c\n',
