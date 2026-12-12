@@ -68,3 +68,34 @@ Docker container independently confirmed the runtime entrypoint uses single
 dollars. The original mistaken serialized-program test failure is retained in
 the QA evidence. These checks do not substitute for actual database initialization
 or the root-only tests in a disposable VM; those must be recorded separately.
+
+
+## Native component acceptance (2026-12-13)
+
+Exact code revision `e6bc3b0d9f3d73b6c20b145cc1f82ad9f03ae5b7` was tested
+in a fresh headless Linux/amd64 VM with 4 vCPUs, 8192 MiB RAM and no virtual NIC.
+The controller, QEMU and guest each exited zero; an independent verifier checked
+134 source files and their Git modes, 23 immutable media files, the unchanged
+base image and the final process identities. All 48 tests ran as guest root with
+zero skipped, including early refusal before storage/credential changes and
+ownership/data protection. Actual environment generation and overwrite refusal
+also passed.
+
+Actual pinned MariaDB, PostgreSQL and MongoDB images initialized successfully.
+Each engine was recreated once (six distinct container IDs), retained its own
+synthetic row and ran with an actual 1 GiB/2 CPU limit, no published ports and
+network mode `none`. MariaDB used its unchanged 128 MiB option file before the
+explicit 256 MiB override; official initialization and credentials worked.
+PostgreSQL changed shared buffers from 256 to 128 MiB and retained the existing
+12 MiB `work_mem` data setting. MongoDB changed its cache from 256 to 384 MiB.
+Only the three owned final test containers were removed; synthetic data volumes
+and the private test case were retained.
+
+Two earlier complete attempts remain failures: local-package QA staging failed
+before candidate execution, then an archive exported public files as mode 0664
+and the reader correctly refused them (44 tests passed, four errors). The final
+attempt fixed archive export/staging only, without relaxing file checks, changing
+the candidate, raising timeouts or rewriting those failures. This is acceptance
+of the engine/cache component only: SQL Server/Valkey whole-stack workload,
+complete WhaleDeck installation, resource-profile integration, minimum RAM,
+other platforms and physical-workstation acceptance remain separate gates.
