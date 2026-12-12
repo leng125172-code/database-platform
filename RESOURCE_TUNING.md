@@ -137,3 +137,17 @@ WhaleDeck gateway/API/Worker limits, first installation, replay, reboot, actual
 application business and the original physical workstation require their own
 exact-version acceptance. The earlier three-engine acceptance tested e6bc3b0;
 it does not automatically accept this later profile entrypoint change.
+
+
+The exact later profile candidate `dd2c5051a389a2dafd657f30e6e8d71a15cb3ae6`
+also completed a new clean no-VNIC 4-vCPU/8-GiB component run. All 61 tests ran
+as guest root with zero skipped, including actual compact credential generation,
+profile/export conflict refusal before mutations and identity conflict refusal
+before storage/database calls. The original three-engine custom-case runtime
+was rerun on this exact revision: six actual container IDs, data/configuration
+retention, no published ports and normal shutdown all passed. Its controller,
+QEMU, guest and independent verifier exited zero; 136 source files with exact Git
+modes, 23 media files and the base image were unchanged. The engine runtime
+uses its documented per-engine custom case, not the entire compact profile:
+this does not establish simultaneous six-engine/Authentik compact capacity,
+WhaleDeck full-release integration, a host minimum or physical acceptance.
