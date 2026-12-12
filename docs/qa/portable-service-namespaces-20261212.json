@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "baseline": "41b9c0ec23df378c9940b334ea721b182152b972",
+  "scope": "Database storage namespace attestation and direct scripts inside actual strict readonly/writable systemd services; cached seven pinned native image aliases, Ubuntu26.04 amd64 ext4 noVNIC disposable KVM, not whole WhaleDeck installation or physical/online transfer acceptance",
+  "sourceFilesVerified": 129,
+  "mediaFilesVerified": 157,
+  "runtimeAndTestSha256": {
+    "bootstrap/storage-layout.py": "afdd3b06e2d16514e13c68f12a5c04e59b8db783e00ebaf05281bcf7e3fa787f",
+    "tests/test_storage_layout.py": "0e910c7ef0c457e00f6b924db4e7db8b60325492ddc57e09391c011c12b20831",
+    "tests/test_storage_service_namespace.py": "b0625409f49687eebd044715c4826e24840ff99c91e16ccd73b6dbff9c45a34c"
+  },
+  "runs": [
+    {
+      "lab": "db-service-local-retention.lvew5qyi",
+      "result": "pass",
+      "rootUnitTestsPass": 30,
+      "sourceFilesVerified": 129,
+      "mediaFilesVerified": 157,
+      "firstBootId": "4c8649c8-d6ba-4d46-8b85-6c7540802067",
+      "secondBootId": "fb4982d7-e925-4b72-ae7c-fd463326f1fd",
+      "firstSerialSha256": "5c4387bda542d8b44c253baf5febbfed230824564ecd3fffa0cc540cebead48f",
+      "secondSerialSha256": "dfc5a7126556139bd4cf0ad70dc4f3a34f39fd7cd242101197d9faaebc434cf6",
+      "noVnic": true,
+      "markers": [
+        "NATIVE_DB_STORAGE_CREDENTIALS_PRECEDE_PREPARATION=1",
+        "NATIVE_DB_STORAGE_IMAGES_VERIFIED=7",
+        "NATIVE_DB_STORAGE_DURABLE_COMPOSE_SOURCES_PASS=7",
+        "All six database backup/restore validation scenarios passed.",
+        "NATIVE_DB_STORAGE_RESTORE_BIND_REFUSED=replaced-backup DATA_PRESERVED=1",
+        "NATIVE_DB_STORAGE_RESTORE_BIND_REFUSED=missing-runtime DATA_PRESERVED=1",
+        "NATIVE_DB_STORAGE_AUTHENTIK_FILES_RESTORED=1",
+        "NATIVE_DB_STORAGE_BOOTSTRAP_REPLAY_PRESERVED=1",
+        "NATIVE_DB_STORAGE_READY_DIRECTORY_PINS=31 IDENTITY_INITIALIZED=1",
+        "NATIVE_DB_STORAGE_PREPARED_LEAF_LOSS_REPLACEMENT_REFUSED=1",
+        "NATIVE_DB_STORAGE_LOST_PRIVATE_PAIR_NEVER_REGENERATED=1",
+        "NATIVE_DB_STORAGE_LOST_IDENTITY_SECRET_NEVER_REGENERATED=1",
+        "NATIVE_DB_STORAGE_NAMESPACE_LOSS_REFUSED_STOP_AVAILABLE=1",
+        "NATIVE_DB_STORAGE_REAL_BOOT_PRECONDITION_REFUSED=1",
+        "NATIVE_DB_STORAGE_REBOOT_REQUESTED=1",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=postgres",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=mariaDb",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=mongoDb",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=sqlServer",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=valkey",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=valkey72",
+        "NATIVE_DB_SERVICE_READONLY_IDENTITY_AND_EROFS_PASS=1",
+        "NATIVE_DB_SERVICE_FOREIGN_BIND_REFUSED=1",
+        "NATIVE_DB_SERVICE_ORIGINAL_STORAGE_RESTORED=1"
+      ],
+      "fourPrivateConfigurationHashesPreserved": true,
+      "rebootData42Preserved": true,
+      "baseUnchanged": true,
+      "normalPoweroff": true,
+      "processEnded": true,
+      "scope": "Database component on Ubuntu26.04 amd64 KVM, cached seven image aliases, actual strict readonly and writable service namespaces with six-engine backups/verifications/metadata; not whole WhaleDeck release or physical host acceptance"
+    },
+    {
+      "lab": "db-service-separate-filesystems.7vwjeqbq",
+      "result": "pass",
+      "rootUnitTestsPass": 30,
+      "sourceFilesVerified": 129,
+      "mediaFilesVerified": 157,
+      "firstBootId": "017cf73b-3161-4fed-9564-9ff565e07b9c",
+      "secondBootId": "ed21e684-bba1-4f80-a263-cbaaa24ac6ec",
+      "firstSerialSha256": "b8e149b9e5cbeda13f4c7b5f5d32d28aebc11dbff83fedc674d679b2f93e2c7d",
+      "secondSerialSha256": "9ccbc89b30e4198dd9b099d2677cfdde15678404d6f2e21832f8661508fb3c14",
+      "noVnic": true,
+      "markers": [
+        "NATIVE_DB_STORAGE_CREDENTIALS_PRECEDE_PREPARATION=1",
+        "NATIVE_DB_STORAGE_IMAGES_VERIFIED=7",
+        "NATIVE_DB_STORAGE_DURABLE_COMPOSE_SOURCES_PASS=7",
+        "All six database backup/restore validation scenarios passed.",
+        "NATIVE_DB_STORAGE_RESTORE_BIND_REFUSED=replaced-backup DATA_PRESERVED=1",
+        "NATIVE_DB_STORAGE_RESTORE_BIND_REFUSED=missing-runtime DATA_PRESERVED=1",
+        "NATIVE_DB_STORAGE_AUTHENTIK_FILES_RESTORED=1",
+        "NATIVE_DB_STORAGE_BOOTSTRAP_REPLAY_PRESERVED=1",
+        "NATIVE_DB_STORAGE_READY_DIRECTORY_PINS=31 IDENTITY_INITIALIZED=1",
+        "NATIVE_DB_STORAGE_PREPARED_LEAF_LOSS_REPLACEMENT_REFUSED=1",
+        "NATIVE_DB_STORAGE_LOST_PRIVATE_PAIR_NEVER_REGENERATED=1",
+        "NATIVE_DB_STORAGE_LOST_IDENTITY_SECRET_NEVER_REGENERATED=1",
+        "NATIVE_DB_STORAGE_NAMESPACE_LOSS_REFUSED_STOP_AVAILABLE=1",
+        "NATIVE_DB_STORAGE_REAL_BOOT_PRECONDITION_REFUSED=1",
+        "NATIVE_DB_STORAGE_REBOOT_REQUESTED=1",
+        "NATIVE_DB_STORAGE_UNMOUNT_REFUSED_NO_FALLBACK=1",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=postgres",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=mariaDb",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=mongoDb",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=sqlServer",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=valkey",
+        "NATIVE_DB_SERVICE_REAL_BACKUP_VERIFY_METADATA_PASS=valkey72",
+        "NATIVE_DB_SERVICE_READONLY_IDENTITY_AND_EROFS_PASS=1",
+        "NATIVE_DB_SERVICE_FOREIGN_BIND_REFUSED=1",
+        "NATIVE_DB_SERVICE_ORIGINAL_STORAGE_RESTORED=1"
+      ],
+      "fourPrivateConfigurationHashesPreserved": true,
+      "rebootData42Preserved": true,
+      "baseUnchanged": true,
+      "normalPoweroff": true,
+      "processEnded": true,
+      "scope": "Database component on Ubuntu26.04 amd64 KVM, cached seven image aliases, actual strict readonly and writable service namespaces with six-engine backups/verifications/metadata; not whole WhaleDeck release or physical host acceptance"
+    }
+  ],
+  "localTests": {
+    "total": 30,
+    "passed": 28,
+    "skippedRootPreparation": 2
+  },
+  "rootNativePerGuest": {
+    "total": 30,
+    "passed": 30,
+    "skipped": 0
+  },
+  "qaHardware": {
+    "cpus": 8,
+    "memoryMiB": 65536,
+    "osSparseGiB": 50,
+    "separateRuntimeGiB": 40,
+    "separateArchiveGiB": 40,
+    "sequential64GiBGuests": true,
+    "noProductMinimumClaim": true
+  },
+  "failedQaCandidates": [
+    {
+      "lab": "db-service-local-retention.bacyxvzn",
+      "details": {
+        "reason": "QA freeze included 2 local generated pycache files; ACPI shutdown requested before business marker; not product acceptance",
+        "files": [
+          "source/bootstrap/__pycache__/storage-layout.cpython-314.pyc",
+          "source/tests/__pycache__/test_storage_layout.cpython-314.pyc"
+        ],
+        "qmpSystemPowerdownAcknowledged": true
+      }
+    },
+    {
+      "lab": "db-service-local-retention.sum6kp7o",
+      "details": {
+        "result": "not accepted",
+        "sourceUnchanged": true,
+        "rootTestsPassed": 30,
+        "dependenciesHealthy": true,
+        "installedSourceVerified": 129,
+        "serviceTestsStarted": false,
+        "reason": "QA service-probe entry still required onlylo after Docker created bridge/veth interfaces; parent run failed at exact service-probe invocation before any NATIVE_DB_SERVICE marker. Keep noVNIC proof via QMP -net none and forbid sysfs PCI/virtio network devices/default route, allowing Docker virtual interfaces only.",
+        "normalPoweroff": true,
+        "processEnded": true,
+        "firstSerialSha256": "1151df162ec16838e4db98240a5c639072bdedabdceb558a3d9d7d6f20a5b690"
+      }
+    },
+    {
+      "lab": "db-service-local-retention.xvm0ttb6",
+      "details": {
+        "result": "not accepted",
+        "sourceUnchanged": true,
+        "rootTestsPassed": 30,
+        "installedSourceVerified": 129,
+        "serviceActualPassed": [
+          "postgres",
+          "mariaDb",
+          "mongoDb"
+        ],
+        "sqlBackupCommandSucceeded": true,
+        "sqlVerification": "No complete SQL Server backup generation found.",
+        "reason": "Fresh SQL Server has no user database; QA required a completed generation before seeding a business fixture. Add disposable qa_service_storage table42 before service tests; production code/checks unchanged.",
+        "normalPoweroff": true,
+        "processEnded": true,
+        "firstSerialSha256": "bc761138183f76cfc32ce47d407dbbb7eca4153cd33799c7407308d007493ea8"
+      }
+    }
+  ],
+  "remaining": [
+    "declare service namespace reader capability and bind immutable source/release/rollback consumers",
+    "integrate exact feature dependency into full WhaleDeck release",
+    "same-version whole online/noVNIC initial/replay/reboot/procurement/physical/master"
+  ],
+  "dataSchemaUnchanged": 1,
+  "noPrivilegeOrIdentityRelaxation": true
+}

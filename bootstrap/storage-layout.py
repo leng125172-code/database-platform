@@ -6,7 +6,7 @@ import ctypes
 import fcntl
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import stat
 import subprocess
@@ -18,6 +18,9 @@ sys.dont_write_bytecode = True
 REPOSITORY = Path(__file__).resolve().parents[1]
 CONFIGURATION = Path('/etc/database-platform/storage-layout.json')
 CONFIG_OWNER = 0
+MOUNTINFO = Path('/proc/self/mountinfo')
+FDINFO = Path('/proc/self/fdinfo')
+UDEV = Path('/run/udev/data')
 DEFAULTS = {'runtimeRoot': '/dataNvme/DockerData', 'backupRoot': '/data/DockerData'}
 MODES = ('separate-filesystems', 'local-retention')
 UUID = re.compile(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\Z')
@@ -234,17 +237,70 @@ def directory_inodes(value):
     return result
 
 
+def attest_namespace(value, kind, descriptor):
+    """Prove the pinned filesystem subtree inside a service mount namespace.
+
+    ProtectSystem=strict and ReadWritePaths create additional bind mounts.
+    Their target names may differ from the original persistent mount, but their
+    filesystem-relative source, UUID and opened namespace must remain exact.
+    """
+    root = value[kind + 'Root']; approved = value[kind]['mountPoint']
+    require(os.readlink('/proc/self/fd/' + str(descriptor)) == root, 'DB_STORAGE_NAMESPACE_CHANGED')
+    with (FDINFO / str(descriptor)).open(encoding='ascii') as stream: identity = stream.read(4097)
+    ids = re.findall(r'(?m)^mnt_id:\s+([0-9]+)$', identity)
+    require(len(identity) <= 4096 and len(ids) == 1, 'DB_STORAGE_MOUNT_CHANGED')
+    with MOUNTINFO.open(encoding='utf-8') as stream: raw = stream.read(1024 * 1024 + 1)
+    require(len(raw) <= 1024 * 1024, 'DB_STORAGE_MOUNT_CHANGED')
+    rows = [row.split() for row in raw.splitlines() if row.startswith(ids[0] + ' ')]
+    require(len(rows) == 1 and len(rows[0]) >= 10 and '-' in rows[0], 'DB_STORAGE_MOUNT_CHANGED')
+    row = rows[0]; separator = row.index('-')
+    require(separator >= 6 and separator + 3 < len(row) and row[separator + 1] in ('ext4', 'xfs'),
+            'DB_STORAGE_FILESYSTEM_UNSUPPORTED')
+    info = os.fstat(descriptor); device = f'{os.major(info.st_dev)}:{os.minor(info.st_dev)}'
+    require(stat.S_ISDIR(info.st_mode) and row[2] == device, 'DB_STORAGE_MOUNT_CHANGED')
+    source, mount = (re.sub(r'\\([0-7]{3})', lambda m: chr(int(m[1], 8)), part) for part in row[3:5])
+    for part in (source, mount):
+        require(part.startswith('/') and os.path.normpath(part) == part
+                and not any(ord(c) < 32 for c in part), 'DB_STORAGE_MOUNT_CHANGED')
+    beneath = lambda child, parent: child == parent or child.startswith(parent.rstrip('/') + '/')
+    require(beneath(root, mount) and beneath(root, approved), 'DB_STORAGE_MOUNT_CHANGED')
+    require(str(PurePosixPath(source) / os.path.relpath(root, mount)) ==
+            str(PurePosixPath('/') / os.path.relpath(root, approved)), 'DB_STORAGE_MOUNT_CHANGED')
+    directory = absolute_directory(str(UDEV))
+    try:
+        parent = os.fstat(directory)
+        require(parent.st_uid == CONFIG_OWNER and not parent.st_mode & 0o022, 'DB_STORAGE_DEVICE_METADATA_UNSAFE')
+        fd = os.open('b' + device, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        try:
+            metadata = os.fstat(fd)
+            require(stat.S_ISREG(metadata.st_mode) and metadata.st_uid == CONFIG_OWNER and metadata.st_nlink == 1
+                    and not metadata.st_mode & 0o022 and 0 < metadata.st_size <= 65536, 'DB_STORAGE_DEVICE_METADATA_UNSAFE')
+            data = os.read(fd, 65537)
+            require(len(data) == metadata.st_size, 'DB_STORAGE_DEVICE_METADATA_UNSAFE')
+            lines = data.decode('utf-8').splitlines()
+            require([line for line in lines if line.startswith('E:ID_FS_UUID=')] ==
+                    ['E:ID_FS_UUID=' + value[kind]['filesystemUuid']]
+                    and lines.count('E:ID_FS_USAGE=filesystem') == 1, 'DB_STORAGE_DEVICE_CHANGED')
+        finally: os.close(fd)
+    finally: os.close(directory)
+
+
 def attest(value, *, prepared=False):
     require(not prepared or is_ready(value), 'DB_STORAGE_PREPARATION_REQUIRED')
     for kind in ('runtime', 'backup'):
-        require(observe(value[kind + 'Root']) == value[kind], 'DB_STORAGE_DEVICE_CHANGED')
         persistent_mount(value[kind]['mountPoint'])
         inode = value['namespaceInodes'][kind]
         require(inode is not None or not prepared, 'DB_STORAGE_PREPARATION_REQUIRED')
         if inode is not None:
             fd = absolute_directory(value[kind + 'Root'])
-            try: require(os.fstat(fd).st_ino == inode, 'DB_STORAGE_NAMESPACE_CHANGED')
+            try:
+                require(os.fstat(fd).st_ino == inode, 'DB_STORAGE_NAMESPACE_CHANGED')
+                attest_namespace(value, kind, fd)
             finally: os.close(fd)
+        else:
+            # Bootstrap still discovers the persistent mount before creating
+            # any namespace; no fallback discovery is allowed for pinned data.
+            require(observe(value[kind + 'Root']) == value[kind], 'DB_STORAGE_DEVICE_CHANGED')
     if value['mode'] == 'separate-filesystems':
         require(value['runtime']['filesystemUuid'] != value['backup']['filesystemUuid'], 'DB_STORAGE_SEPARATE_FILESYSTEMS_REQUIRED')
 

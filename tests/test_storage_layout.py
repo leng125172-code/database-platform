@@ -215,7 +215,7 @@ class StorageLayoutTests(unittest.TestCase):
         try:
             if os.getuid() != 0:
                 with self.assertRaises(PermissionError): list(private.iterdir())
-            with patch.object(M, 'observe', return_value=dict(FACT, mountPoint=str(self.root))), patch.object(M, 'persistent_mount'):
+            with patch.object(M, 'attest_namespace'), patch.object(M, 'persistent_mount'):
                 M.attest(value, prepared=True)
             self.assertEqual(value['directoryInodes'], M.directory_inodes(value))
         finally: private.chmod(0o700)
@@ -230,7 +230,7 @@ class StorageLayoutTests(unittest.TestCase):
             for name in names: (root / name).mkdir(parents=True, exist_ok=True)
         value['directoryInodes'] = M.directory_inodes(value)
         self.assertEqual(M.DIRECTORY_KEYS, set(value['directoryInodes']))
-        with patch.object(M, 'observe', side_effect=lambda name: dict(FACT, mountPoint=str(self.root))), \
+        with patch.object(M, 'attest_namespace'), \
              patch.object(M, 'persistent_mount'), patch.object(M.os, 'geteuid', return_value=0):
             self.assertEqual(value, M.prepare(value))
             for key in ['runtime/postgres/data', 'backup/valkey/backup']:
