@@ -21,6 +21,11 @@ Authentik 2026.8.3 reuses PostgreSQL 18.6 with a dedicated database and least-pr
 
 ## Environment files
 
+Engine cache settings and read-only cache/container limit checks are described in
+[Resource tuning](RESOURCE_TUNING.md). Existing private settings and MariaDB option
+files are preserved; configurable cache values do not establish a minimum host
+memory requirement or replace complete-release runtime acceptance.
+
 | File | Responsibility |
 | --- | --- |
 | `/.images.env` | Every deployed container image tag and immutable digest, including Authentik |

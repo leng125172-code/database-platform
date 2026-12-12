@@ -61,6 +61,7 @@ for variable in "${required_authentik[@]}"; do
     || { echo "Missing $variable in $authentik_env" >&2; exit 1; }
 done
 
+python3 -B -I "$repo_root/bootstrap/resource-tuning.py" check >/dev/null
 python3 -B -I "$repo_root/bootstrap/storage-layout.py" check
 python3 -B -I "$repo_root/bootstrap/storage-layout.py" authentik-root >/dev/null
 

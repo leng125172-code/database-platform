@@ -20,13 +20,13 @@ services:
     command:
       - postgres
       - -c
-      - shared_buffers=8GB
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-8GB}
       - -c
-      - effective_cache_size=24GB
+      - effective_cache_size=${POSTGRES_EFFECTIVE_CACHE_SIZE:-24GB}
       - -c
-      - maintenance_work_mem=1GB
+      - maintenance_work_mem=${POSTGRES_MAINTENANCE_WORK_MEM:-1GB}
       - -c
-      - max_connections=200
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-200}
       - -c
       - max_wal_size=8GB
       - -c

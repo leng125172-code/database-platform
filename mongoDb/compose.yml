@@ -19,7 +19,7 @@ services:
       - --auth
       - --bind_ip_all
       - --wiredTigerCacheSizeGB
-      - "8"
+      - "${MONGODB_WIREDTIGER_CACHE_SIZE_GB:-8}"
     volumes:
       - type: bind
         source: ${NVME_DATA_ROOT}/mongoDb/data

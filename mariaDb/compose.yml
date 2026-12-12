@@ -13,7 +13,25 @@ services:
     environment:
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
       MARIADB_AUTO_UPGRADE: "0"
+      WHALEDECK_MARIADB_BUFFER_POOL_SIZE: ${MARIADB_INNODB_BUFFER_POOL_SIZE:-}
       TZ: ${TZ}
+    # Keep the official initialization, credentials, privilege drop and signal
+    # handling. An absent override leaves the existing option file authoritative.
+    entrypoint:
+      - /bin/bash
+      - -euc
+      - |
+        if [[ $$# -eq 0 ]]; then set -- mariadbd; fi
+        server=0
+        case "$$1" in mariadbd|mysqld|-*) server=1;; esac
+        if [[ $$server -eq 1 && -n $${WHALEDECK_MARIADB_BUFFER_POOL_SIZE:-} ]]; then
+          [[ $$WHALEDECK_MARIADB_BUFFER_POOL_SIZE =~ ^[1-9][0-9]{0,15}[kKmMgG]?$$ ]] || {
+            printf '%s\n' DB_RESOURCE_MARIADB_BUFFER_INVALID >&2; exit 2;
+          }
+          set -- "$$@" "--innodb-buffer-pool-size=$$WHALEDECK_MARIADB_BUFFER_POOL_SIZE"
+        fi
+        exec /usr/local/bin/docker-entrypoint.sh "$$@"
+      - whaledeck-mariadb-resources
     volumes:
       - type: bind
         source: ${NVME_DATA_ROOT}/mariaDb/data

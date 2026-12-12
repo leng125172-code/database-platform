@@ -6,6 +6,9 @@ repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 [[ $EUID -eq 0 ]] || { echo 'Run with sudo.' >&2; exit 1; }
 for tool in docker jq openssl python3; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 1; }; done
 docker compose version >/dev/null
+# Validate engine caches against their actual limits before creating credentials,
+# registering storage, installing helpers or changing any service.
+python3 -B -I "$repo_root/bootstrap/resource-tuning.py" check >/dev/null
 # Plan and attest before credential, directory or service changes.
 if [[ -L $repo_root/.env || -L $repo_root/.images.env ||
       ( -e $repo_root/.env && ! -e $repo_root/.images.env ) ||
