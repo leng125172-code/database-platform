@@ -151,3 +151,20 @@ modes, 23 media files and the base image were unchanged. The engine runtime
 uses its documented per-engine custom case, not the entire compact profile:
 this does not establish simultaneous six-engine/Authentik compact capacity,
 WhaleDeck full-release integration, a host minimum or physical acceptance.
+
+## MongoDB health checks on a busy host
+
+If a health check times out, Docker stops the process it launched. The
+Compose command now runs `exec mongosh` so the shell gives its process
+slot to the probe. Repeated timeouts previously left several probes
+running in the same memory budget as the database.
+
+On 2026-12-16, two isolated containers used the release MongoDB image
+`sha256:52ba5332636758f2375228827d5cf7460e25c02063ba19c243e5d262cf4e7924`.
+Each had two CPUs, 1 GiB of memory and no network. With a deliberately
+slow `mongosh --nodb` command, a 10-second interval and an 8-second
+timeout, the old command left one, two and three live processes after
+three successive timeouts. The revised command left zero after each.
+A separate database started with authentication and a 0.25 GiB
+WiredTiger cache. Its configured ping returned exit code 0 three times
+in succession. The installer still needs a full run with this change.

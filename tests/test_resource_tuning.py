@@ -227,6 +227,17 @@ class RenderedComposeTests(unittest.TestCase):
         self.assertEqual('8', self.render('mongoDb', legacy=True)['mongodb']['command'][-1])
         self.assertEqual('0.25', self.render('mongoDb', {'MONGODB_WIREDTIGER_CACHE_SIZE_GB': '0.25'})['mongodb']['command'][-1])
 
+    def test_mongo_healthcheck_executes_the_probe_in_place(self):
+        for legacy in (True, False):
+            with self.subTest(legacy=legacy):
+                health = self.render('mongoDb', legacy=legacy)['mongodb']['healthcheck']
+                mode, probe = health['test']
+                self.assertEqual('CMD-SHELL', mode)
+                self.assertTrue(probe.startswith('exec mongosh '))
+                self.assertIn("db.adminCommand('ping').ok", probe)
+                self.assertEqual(('10s', '8s', 12, '30s'),
+                                 (health['interval'], health['timeout'], health['retries'], health['start_period']))
+
     def test_maria_keeps_official_initialization_and_existing_mounts(self):
         service = self.render('mariaDb', legacy=True)['mariadb']
         self.assertEqual('', service['environment']['WHALEDECK_MARIADB_BUFFER_POOL_SIZE'])
