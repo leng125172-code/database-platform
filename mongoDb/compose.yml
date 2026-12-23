@@ -42,8 +42,14 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      # Let Docker stop mongosh itself on timeout. A surviving child would overlap the next check.
-      test: ["CMD-SHELL", "exec mongosh --quiet --username \"$$MONGO_INITDB_ROOT_USERNAME\" --password \"$$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"quit(db.adminCommand('ping').ok ? 0 : 2)\""]
+      # Use the directory inode, never mongod.lock. A busy probe fails without starting another shell.
+      # Both exec and --no-fork keep the probe as Docker's timeout target.
+      test:
+        - CMD-SHELL
+        - >-
+          exec flock --nonblock --no-fork /data/db mongosh --quiet --norc admin --eval
+          'if (!db.auth(process.env.MONGO_INITDB_ROOT_USERNAME, process.env.MONGO_INITDB_ROOT_PASSWORD).ok) quit(2);
+          quit(db.adminCommand("ping").ok ? 0 : 2)' >/dev/null 2>&1
       interval: 10s
       timeout: 8s
       retries: 12

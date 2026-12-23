@@ -233,8 +233,10 @@ class RenderedComposeTests(unittest.TestCase):
                 health = self.render('mongoDb', legacy=legacy)['mongodb']['healthcheck']
                 mode, probe = health['test']
                 self.assertEqual('CMD-SHELL', mode)
-                self.assertTrue(probe.startswith('exec mongosh '))
-                self.assertIn("db.adminCommand('ping').ok", probe)
+                self.assertTrue(probe.startswith('exec flock --nonblock --no-fork /data/db mongosh --quiet --norc admin '))
+                self.assertNotIn('--password', probe)
+                self.assertIn('db.auth(process.env.MONGO_INITDB_ROOT_USERNAME, process.env.MONGO_INITDB_ROOT_PASSWORD).ok', probe)
+                self.assertIn('db.adminCommand("ping").ok', probe)
                 self.assertEqual(('10s', '8s', 12, '30s'),
                                  (health['interval'], health['timeout'], health['retries'], health['start_period']))
 
