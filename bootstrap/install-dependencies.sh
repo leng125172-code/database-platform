@@ -37,13 +37,21 @@ while IFS=$'\t' read -r key value; do
   case "$key" in NVME_DATA_ROOT) NVME_DATA_ROOT=$value;; HDD_DATA_ROOT) HDD_DATA_ROOT=$value;; DATABASE_PLATFORM_STORAGE_MODE) :;; *) exit 2;; esac
 done <<< "$entries"
 [[ -n ${NVME_DATA_ROOT:-} && -n ${HDD_DATA_ROOT:-} ]]
-running_containers=$(docker ps -q)
+running_containers=$(timeout 15 docker ps --quiet --no-trunc)
 containers=()
 while IFS= read -r container; do
-  [[ -n $container ]] && containers+=("$container")
+  [[ -n $container ]] || continue
+  [[ $container =~ ^[0-9a-f]{64}$ ]] || exit 2
+  containers+=("$container")
 done <<< "$running_containers"
 if [[ ${#containers[@]} -gt 0 ]]; then
-  docker inspect "${containers[@]}" | python3 -B -I "$repo_root/bootstrap/storage-layout.py" container-check \
+  (( ${#containers[@]} <= 2048 )) || exit 2
+  # Only the container name, Compose project and mount sources enter the
+  # bounded storage reader. Do not collect environment or health probe logs.
+  mount_format='{"Name":{{json .Name}},"Config":{"Labels":{"com.docker.compose.project":{{with .Config.Labels}}{{json (index . "com.docker.compose.project")}}{{else}}""{{end}}}},"Mounts":[{{range $i,$m := .Mounts}}{{if $i}},{{end}}{"Source":{{json $m.Source}}}{{end}}]}'
+  timeout 30 docker container inspect --format "$mount_format" "${containers[@]}" |
+    awk -v expected="${#containers[@]}" 'BEGIN {printf "["} {printf "%s%s", NR==1?"":",", $0} END {if (NR!=expected) exit 2; print "]"}' |
+    python3 -B -I "$repo_root/bootstrap/storage-layout.py" container-check \
     --runtime-root "$NVME_DATA_ROOT" --backup-root "$HDD_DATA_ROOT"
 fi
 python3 -B -I "$repo_root/bootstrap/storage-layout.py" configure "$@" >/dev/null
