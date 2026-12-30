@@ -4,6 +4,7 @@ import argparse
 import contextlib
 import ctypes
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -454,7 +455,9 @@ def replace_profile(previous, ready, configuration=CONFIGURATION):
 
 
 
-def check_containers(value, containers):
+def check_containers(value, containers, *, review=None, reviewed=None):
+    require(not (review and reviewed), 'DB_STORAGE_REVIEW_INVALID')
+    parents = []
     require(isinstance(containers, list) and len(containers) <= 2048, 'DB_STORAGE_CONTAINER_METADATA_INVALID')
     owned = {('/database-platform-' + name): ('database-platform-' + project) for name, project in
              [('postgres', 'postgres'), ('mariadb', 'mariadb'), ('mongodb', 'mongodb'), ('sqlserver', 'sqlserver'),
@@ -474,8 +477,39 @@ def check_containers(value, containers):
             source = mount.get('Source', '')
             require(isinstance(source, str) and len(source.encode()) <= 4096, 'DB_STORAGE_CONTAINER_METADATA_INVALID')
             if not source.startswith('/'): continue
-            require(source != '/' and all(not overlaps(source.rstrip('/'), value[key]) for key in DEFAULTS), 'DB_STORAGE_FOREIGN_CONTAINER')
-
+            require(str(PurePosixPath(source)) == source and '..' not in PurePosixPath(source).parts
+                    and not source.startswith('//'), 'DB_STORAGE_CONTAINER_METADATA_INVALID')
+            for key in DEFAULTS:
+                root = value[key]
+                # Direct use is never reviewable, even if the same container
+                # also has a broader mount or the mount is read-only.
+                require(source != root and not source.startswith(root + '/'), 'DB_STORAGE_FOREIGN_CONTAINER')
+                if source == '/' or root.startswith(source + '/'):
+                    require(review is not None or reviewed is not None, 'DB_STORAGE_FOREIGN_CONTAINER')
+                    require(re.fullmatch(r'/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}', name) and
+                            re.fullmatch('[a-f0-9]{64}', container.get('Id', '')) and
+                            re.fullmatch('sha256:[a-f0-9]{64}', container.get('Image', '')) and
+                            re.fullmatch(r'[0-9TZ:.+-]{10,48}', container.get('StartedAt', '')) and
+                            mount.get('Type') == 'bind' and type(mount.get('RW')) is bool and
+                            isinstance(mount.get('Destination'), str) and mount['Destination'].startswith('/') and
+                            isinstance(mount.get('Propagation'), str), 'DB_STORAGE_REVIEW_INVALID')
+                    if not parents or parents[-1] is not container:
+                        parents.append(container)
+    if not parents:
+        require(reviewed is None, 'DB_STORAGE_REVIEW_CHANGED')
+        return None
+    parents.sort(key=lambda row: row['Id'])
+    require(len({row['Id'] for row in parents}) == len(parents), 'DB_STORAGE_REVIEW_INVALID')
+    # Bind the confirmation to both database roots and all projected mounts,
+    # including the immutable image ID, container ID and start timestamp.
+    payload = [{key: value[key] for key in DEFAULTS}, parents]
+    fingerprint = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    if review is not None:
+        for row in parents:
+            require(review(row) is True, 'DB_STORAGE_REVIEW_DECLINED')
+    else:
+        require(reviewed == fingerprint, 'DB_STORAGE_REVIEW_CHANGED')
+    return fingerprint
 
 
 def checked_profile():
@@ -591,7 +625,11 @@ def main():
     p.add_argument('operation', choices=('settings', 'validate', 'plan', 'configure', 'check', 'prepare', 'mark-authentik', 'authentik-root', 'container-check', 'fd-settings'))
     p.add_argument('--runtime-root'); p.add_argument('--backup-root'); p.add_argument('--storage-mode', choices=MODES)
     p.add_argument('--initialize-existing', action='store_true', help='Explicitly initialize a missing storage registration for an existing private environment; never changes an existing pin')
-    args = p.parse_args(); explicit = any((args.runtime_root, args.backup_root, args.storage_mode))
+    p.add_argument('--reviewed-parent-set')
+    args = p.parse_args()
+    require(args.reviewed_parent_set is None or (args.operation == 'container-check' and
+            re.fullmatch('[a-f0-9]{64}', args.reviewed_parent_set)), 'DB_STORAGE_REVIEW_INVALID')
+    explicit = any((args.runtime_root, args.backup_root, args.storage_mode))
     require(not args.initialize_existing or args.operation in ('plan', 'configure'))
     if args.operation == 'fd-settings':
         require(not explicit)
@@ -600,7 +638,7 @@ def main():
     if args.operation == 'container-check':
         value, _ = selection(REPOSITORY, args.runtime_root, args.backup_root, args.storage_mode)
         raw = sys.stdin.buffer.read(1024 * 1024 + 1); require(len(raw) <= 1024 * 1024, 'DB_STORAGE_CONTAINER_METADATA_LIMIT')
-        check_containers(value, json.loads(raw, object_pairs_hook=unique)); return
+        check_containers(value, json.loads(raw, object_pairs_hook=unique), reviewed=args.reviewed_parent_set); return
     if args.operation == 'validate':
         require(args.runtime_root and args.backup_root)
         roots(dict(runtimeRoot=args.runtime_root, backupRoot=args.backup_root), REPOSITORY)

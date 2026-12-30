@@ -175,6 +175,39 @@ class StorageLayoutTests(unittest.TestCase):
         M.check_containers(self.value, [dict(Name='/foreign', Config={}, Mounts=[dict(Source='/srv/db/runtime-other')])])
         M.check_containers(self.value, [])
 
+    def parent(self, source='/'):
+        return dict(Name='/monitor', Id='a'*64, Image='sha256:'+'b'*64, StartedAt='2026-12-30T01:00:00Z',
+                    Mounts=[dict(Source=source, Type='bind', Destination='/host', Propagation='rslave', RW=True)])
+
+    def test_parent_confirmation_only_for_identical_running_container_and_roots(self):
+        row = self.parent()
+        calls = []
+        proof = M.check_containers(self.value, [row], review=lambda c: calls.append(c['Name']) or True)
+        self.assertEqual(calls, ['/monitor'])
+        self.assertEqual(proof, M.check_containers(self.value, [row], reviewed=proof))
+        for change in [dict(Id='d'*64), dict(Image='sha256:'+'e'*64), dict(Name='/other'),
+                       dict(StartedAt='2026-12-30T01:05:00Z')]:
+            with self.assertRaisesRegex(M.Rejected, 'REVIEW_CHANGED'):
+                M.check_containers(self.value, [dict(row, **change)], reviewed=proof)
+        for change in [dict(Source='/srv'), dict(RW=False), dict(Destination='/tmp'), dict(Propagation='private')]:
+            with self.assertRaisesRegex(M.Rejected, 'REVIEW_CHANGED'):
+                M.check_containers(self.value, [dict(row, Mounts=[dict(row['Mounts'][0], **change)])], reviewed=proof)
+        with self.assertRaisesRegex(M.Rejected, 'REVIEW_CHANGED'):
+            M.check_containers(dict(self.value, backupRoot='/other/root'), [row], reviewed=proof)
+        with self.assertRaisesRegex(M.Rejected, 'REVIEW_CHANGED'):
+            M.check_containers(self.value, [], reviewed=proof)
+        with self.assertRaisesRegex(M.Rejected, 'DECLINED'):
+            M.check_containers(self.value, [row, dict(row, Id='c'*64)], review=lambda c: c == row)
+
+    def test_direct_conflicts_never_prompt_and_cannot_be_confirmed(self):
+        proof = M.check_containers(self.value, [self.parent()], review=lambda _: True)
+        for source in ['/srv/db/runtime','/srv/db/archive','/srv/db/runtime/db','/srv/db/archive/backups']:
+            row = self.parent()
+            row['Mounts'].append(dict(Source=source, RW=False))
+            for options in [dict(reviewed=proof), dict(review=lambda _: self.fail('unexpected prompt'))]:
+                with self.assertRaisesRegex(M.Rejected, 'FOREIGN_CONTAINER'):
+                    M.check_containers(self.value, [row], **options)
+
     def test_only_exact_owned_container_and_project_is_exempt_from_conflict(self):
         container = dict(Name='/database-platform-postgres', Config=dict(Labels={'com.docker.compose.project': 'database-platform-postgres'}),
                          Mounts=[dict(Source=self.value['runtimeRoot'] + '/postgres/data')])

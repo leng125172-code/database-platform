@@ -8,9 +8,13 @@ for tool in docker jq openssl python3; do command -v "$tool" >/dev/null || { ech
 docker compose version >/dev/null
 # Strip profile selection before passing the original storage-only arguments.
 profile_arguments=()
+mount_review=()
 storage_arguments=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --reviewed-parent-set)
+      [[ $# -ge 2 && $2 =~ ^[a-f0-9]{64}$ && ${#mount_review[@]} == 0 ]] || exit 2
+      mount_review=(--reviewed-parent-set "$2"); shift 2 ;;
     --resource-profile)
       [[ $# -ge 2 && -n $2 ]] || { echo 'Missing resource profile value.' >&2; exit 2; }
       profile_arguments=(--profile "$2"); shift 2 ;;
@@ -46,13 +50,16 @@ while IFS= read -r container; do
 done <<< "$running_containers"
 if [[ ${#containers[@]} -gt 0 ]]; then
   (( ${#containers[@]} <= 2048 )) || exit 2
-  # Only the container name, Compose project and mount sources enter the
+  # Only container identity and mount details enter the
   # bounded storage reader. Do not collect environment or health probe logs.
-  mount_format='{"Name":{{json .Name}},"Config":{"Labels":{"com.docker.compose.project":{{with .Config.Labels}}{{json (index . "com.docker.compose.project")}}{{else}}""{{end}}}},"Mounts":[{{range $i,$m := .Mounts}}{{if $i}},{{end}}{"Source":{{json $m.Source}}}{{end}}]}'
+  mount_format='{"Id":{{json .Id}},"Image":{{json .Image}},"StartedAt":{{json .State.StartedAt}},"Name":{{json .Name}},"Config":{"Labels":{"com.docker.compose.project":{{with .Config.Labels}}{{json (index . "com.docker.compose.project")}}{{else}}""{{end}}}},"Mounts":[{{range $i,$m := .Mounts}}{{if $i}},{{end}}{"Source":{{json $m.Source}},"Destination":{{json $m.Destination}},"RW":{{json $m.RW}},"Type":{{json $m.Type}},"Propagation":{{json $m.Propagation}}}{{end}}]}'
   timeout 30 docker container inspect --format "$mount_format" "${containers[@]}" |
     awk -v expected="${#containers[@]}" 'BEGIN {printf "["} {printf "%s%s", NR==1?"":",", $0} END {if (NR!=expected) exit 2; print "]"}' |
     python3 -B -I "$repo_root/bootstrap/storage-layout.py" container-check \
-    --runtime-root "$NVME_DATA_ROOT" --backup-root "$HDD_DATA_ROOT"
+    --runtime-root "$NVME_DATA_ROOT" --backup-root "$HDD_DATA_ROOT" "${mount_review[@]}"
+elif (( ${#mount_review[@]} )); then
+  echo 'DB_STORAGE_REVIEW_CHANGED' >&2
+  exit 2
 fi
 python3 -B -I "$repo_root/bootstrap/storage-layout.py" configure "$@" >/dev/null
 
